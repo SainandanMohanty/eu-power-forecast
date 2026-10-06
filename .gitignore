@@ -1,0 +1,16 @@
+# Private: never commit
+.env
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+build/
+dist/
+
+# macOS
+.DS_Store

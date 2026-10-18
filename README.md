@@ -7,6 +7,34 @@ Study period: 1 October 2025 to 30 September 2026, in 15-minute steps.
 
 Work in progress. No results yet.
 
+## Data
+
+| Data | Source |
+|---|---|
+| Imbalance settlement prices, balance delta | [TenneT](https://www.tennet.eu/nl-en/markets/transparency/download-page-transparency) |
+| Day-ahead prices | [Energy-Charts](https://api.energy-charts.info), from Bundesnetzagentur / SMARD.de, CC BY 4.0 |
+| Day-ahead load, wind and solar forecasts | [Energy-Charts](https://api.energy-charts.info) |
+
+## When the data becomes public
+
+Each forecast is made one hour before its 15-minute period starts, so it may only use
+values that were already public by then.
+
+| Data | Assumed public | Basis |
+|---|---|---|
+| Day-ahead load forecast | 10:00 the day before | EU 543/2013, Art. 6: two hours before the 12:00 gate closure |
+| Day-ahead price | 13:00 the day before | EU 543/2013, Art. 12: one hour after gate closure |
+| Day-ahead wind and solar forecast | 18:00 the day before | EU 543/2013, Art. 14 |
+| Imbalance settlement prices | Midnight at the end of the next day | TenneT: set and published after 10:00 the next day, no stated deadline |
+| Balance delta | 2 minutes after the period ends | TenneT |
+
+Times are Dutch local time. These are deadlines or cautious assumptions, not recorded
+publication times.
+
+Sources: [Regulation (EU) 543/2013](https://eur-lex.europa.eu/eli/reg/2013/543/oj),
+[TenneT Imbalance Pricing System](https://tennet-drupal.s3.eu-central-1.amazonaws.com/default/2024-10/Imbalance%20Pricing%20System.pdf),
+[TenneT balance delta](https://www.tennet.eu/nl-en/markets/transparency/current-network-data/balance-delta-12-seconds).
+
 ## Setup
 
 ```bash

@@ -1,0 +1,22 @@
+# Shared look for all notebook charts.
+figure.figsize: 8, 3.6
+figure.dpi: 110
+axes.prop_cycle: cycler("color", ["257de0", "f47230", "00b894"])
+axes.spines.top: False
+axes.spines.right: False
+axes.spines.left: False
+axes.edgecolor: c8c8c8
+axes.grid: True
+axes.grid.axis: y
+axes.axisbelow: True
+axes.titlelocation: left
+axes.titlesize: 12
+axes.titlepad: 12
+axes.labelcolor: 666666
+grid.color: e6e6e6
+grid.linewidth: 0.8
+xtick.color: 666666
+ytick.color: 666666
+xtick.major.size: 0
+ytick.major.size: 0
+legend.frameon: False

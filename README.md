@@ -35,6 +35,10 @@ Sources: [Regulation (EU) 543/2013](https://eur-lex.europa.eu/eli/reg/2013/543/o
 [TenneT Imbalance Pricing System](https://tennet-drupal.s3.eu-central-1.amazonaws.com/default/2024-10/Imbalance%20Pricing%20System.pdf),
 [TenneT balance delta](https://www.tennet.eu/nl-en/markets/transparency/current-network-data/balance-delta-12-seconds).
 
+## Notebooks
+
+- [Target and baseline forecasts](notebooks/01_target_and_baselines.ipynb)
+
 ## Setup
 
 ```bash

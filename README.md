@@ -38,6 +38,7 @@ Sources: [Regulation (EU) 543/2013](https://eur-lex.europa.eu/eli/reg/2013/543/o
 ## Notebooks
 
 - [Target and baseline forecasts](notebooks/01_target_and_baselines.ipynb)
+- [Features and leakage test](notebooks/02_features_and_leakage.ipynb)
 
 ## Setup
 

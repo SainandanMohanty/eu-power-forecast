@@ -25,4 +25,5 @@ PUBLISHED_DAILY = {
 # Published continuously: delay after the 15-minute period ends.
 PUBLISHED_AFTER_PERIOD = {
     "balance_delta": timedelta(minutes=2),
+    "actual_power": timedelta(hours=1),
 }

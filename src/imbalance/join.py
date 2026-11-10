@@ -6,8 +6,15 @@ from pathlib import Path
 import pandas as pd
 
 from imbalance import config
-from imbalance.download import DATASETS
-from imbalance.tennet import load_settlement_prices
+from imbalance.tennet import load_balance_delta, load_settlement_prices
+
+PRICE_AND_FORECASTS = [
+    "day_ahead_price",
+    "load_forecast",
+    "solar_forecast",
+    "wind_onshore_forecast",
+    "wind_offshore_forecast",
+]
 
 
 def study_timeline():
@@ -25,11 +32,31 @@ def read_energy_charts(folder, name):
     return pd.DataFrame({name: values}, index=times)
 
 
-def load_sources(tennet="data/raw/tennet", energy_charts="data/raw/energy_charts"):
+def read_actual_power(folder):
+    """Read actual load, solar and wind power (MW), by UTC start time."""
+    (path,) = Path(folder).glob("actual_power_*.json")
+    reply = json.loads(path.read_text())
+    values = {series["name"]: series["data"] for series in reply["production_types"]}
+    times = pd.to_datetime(reply["unix_seconds"], unit="s", utc=True)
+    columns = {
+        "load_actual": values["Load"],
+        "solar_actual": values["Solar"],
+        "wind_onshore_actual": values["Wind onshore"],
+        "wind_offshore_actual": values["Wind offshore"],
+    }
+    return pd.DataFrame(columns, index=times)
+
+
+def load_sources(folder="data/raw"):
     """Return every source as its own table."""
-    sources = {"settlement_price": load_settlement_prices(tennet)}
-    for name in DATASETS:
-        sources[name] = read_energy_charts(energy_charts, name)
+    folder = Path(folder)
+    sources = {
+        "settlement_price": load_settlement_prices(folder / "tennet"),
+        "balance_delta": load_balance_delta(folder / "balance_delta"),
+        "actual_power": read_actual_power(folder / "energy_charts"),
+    }
+    for name in PRICE_AND_FORECASTS:
+        sources[name] = read_energy_charts(folder / "energy_charts", name)
     return sources
 
 

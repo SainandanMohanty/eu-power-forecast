@@ -25,6 +25,17 @@ def test_residual_load_and_its_ramp(data):
     assert features["residual_load_ramp"].iloc[10] == pytest.approx(residual.iloc[10] - residual.iloc[6])
 
 
+def test_same_day_features_use_the_latest_public_values(data):
+    features = build_features(data)
+    delta = data["balance_delta"]
+    load_error = data["load_actual"] - data["load_forecast"]
+
+    # Balance delta from 90 minutes earlier, and actual load from 2 hours 15 minutes earlier.
+    assert features["balance_delta"].iloc[20] == delta.iloc[14]
+    assert features["balance_delta_hour"].iloc[20] == pytest.approx(delta.iloc[11:15].mean())
+    assert features["load_error"].iloc[20] == pytest.approx(load_error.iloc[11])
+
+
 def test_calendar_uses_dutch_time_and_holidays():
     index = pd.DatetimeIndex(["2025-12-24 23:00", "2025-12-29 23:00"], tz="UTC")
     data = pd.DataFrame(100.0, index=index, columns=list(COLUMN_SOURCES))

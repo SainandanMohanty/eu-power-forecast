@@ -1,6 +1,6 @@
 import pandas as pd
 
-from imbalance.tennet import load_settlement_prices
+from imbalance.tennet import load_balance_delta, load_settlement_prices
 
 HEADER = "Timeinterval Start Loc,Isp,Price Shortage,Price Surplus\n"
 
@@ -47,3 +47,35 @@ def test_keeps_only_the_study_period(tmp_path):
     )
 
     assert list(prices["shortage_price"]) == [20, 30]
+
+
+DELTA_HEADER = (
+    "Timeinterval Start Loc,Isp,Power In Activated Afrr,Power Out Activated Afrr,"
+    "Power In Igcc,Power Out Igcc,Power In Mfrrda,Power Out Mfrrda\n"
+)
+
+
+def test_balance_delta_is_the_average_net_power_in_each_period(tmp_path):
+    # Some one-minute files use semicolons.
+    one_minute = DELTA_HEADER + (
+        "2025-10-01T00:00,1,100,0,20,0,3,0\n"
+        "2025-10-01T00:01,2,0,50,0,10,0,1\n"
+    )
+    (tmp_path / "balance_delta_october.csv").write_text(one_minute.replace(",", ";"))
+
+    delta = load_balance_delta(tmp_path)["balance_delta"]
+
+    # The two minutes are +123 and -61.
+    assert delta.to_dict() == {pd.Timestamp("2025-09-30 22:00", tz="UTC"): 31}
+
+
+def test_balance_delta_prefers_high_resolution_files(tmp_path):
+    (tmp_path / "balance_delta_april.csv").write_text(
+        DELTA_HEADER + "2026-04-01T00:00,1,10,0,0,0,0,0\n2026-04-01T00:15,16,20,0,0,0,0,0\n"
+    )
+    # The 76th 12-second reading of the day starts at 00:15.
+    (tmp_path / "balance_delta_high_res_april.csv").write_text(
+        DELTA_HEADER + "2026-04-01T00:15:00,76,99,0,0,0,0,0\n"
+    )
+
+    assert load_balance_delta(tmp_path)["balance_delta"].tolist() == [10, 99]

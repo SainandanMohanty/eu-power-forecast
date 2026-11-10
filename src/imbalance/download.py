@@ -1,4 +1,4 @@
-"""Download day-ahead prices and forecasts from Energy-Charts.
+"""Download day-ahead prices, forecasts and actual power from Energy-Charts.
 
 Run with: python -m imbalance.download
 """
@@ -28,6 +28,7 @@ DATASETS = {
         "public_power_forecast",
         FORECAST | {"production_type": "wind_offshore"},
     ),
+    "actual_power": ("public_power", {"country": "nl"}),
 }
 
 

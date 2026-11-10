@@ -14,6 +14,11 @@ COLUMN_SOURCES = {
     "solar_forecast": "wind_solar_forecast",
     "wind_onshore_forecast": "wind_solar_forecast",
     "wind_offshore_forecast": "wind_solar_forecast",
+    "balance_delta": "balance_delta",
+    "load_actual": "actual_power",
+    "solar_actual": "actual_power",
+    "wind_onshore_actual": "actual_power",
+    "wind_offshore_actual": "actual_power",
 }
 
 

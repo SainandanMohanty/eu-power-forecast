@@ -27,6 +27,11 @@ def test_balance_delta_is_public_two_minutes_after_the_period_ends():
     assert public_from("balance_delta", starts).equals(utc("2025-10-01 12:17"))
 
 
+def test_actual_power_is_public_one_hour_after_the_period_ends():
+    starts = utc("2025-10-01 12:00")
+    assert public_from("actual_power", starts).equals(utc("2025-10-01 13:15"))
+
+
 @pytest.mark.parametrize("source", ["load_forecast", "wind_solar_forecast", "day_ahead_price"])
 def test_day_ahead_data_is_public_before_the_first_decision_of_the_day(source):
     midnight = utc("2025-09-30 22:00")

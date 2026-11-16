@@ -9,6 +9,9 @@ LOCAL_TZ = ZoneInfo("Europe/Amsterdam")
 PERIOD_START = datetime(2025, 10, 1, tzinfo=LOCAL_TZ)
 PERIOD_END = datetime(2026, 10, 1, tzinfo=LOCAL_TZ)
 
+# The first months are only used for training. Testing starts here.
+TEST_START = datetime(2026, 1, 1, tzinfo=LOCAL_TZ)
+
 # Each forecast is made this long before its 15-minute period starts.
 DECISION_LEAD = timedelta(hours=1)
 

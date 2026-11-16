@@ -2,7 +2,9 @@ import pandas as pd
 
 from imbalance import config
 from imbalance.baselines import (
+    balance_delta_forecast,
     base_rate_forecast,
+    hour_of_day_forecast,
     last_public_result,
     make_target,
     persistence_forecast,
@@ -43,3 +45,16 @@ def test_persistence_forecast_uses_past_rates_after_each_result():
     past = pd.DataFrame({"last_result": [1, 1, 0, 0], "target": [1, 1, 1, 0]})
     future = pd.DataFrame({"last_result": [0, 1]})
     assert persistence_forecast(past, future).tolist() == [0.5, 1.0]
+
+
+def test_hour_of_day_forecast_is_the_past_average_for_that_hour():
+    past = pd.DataFrame({"hour": [9, 9, 18, 18], "target": [1, 0, 0, 0]})
+    future = pd.DataFrame({"hour": [18, 9]})
+    assert hour_of_day_forecast(past, future).tolist() == [0, 0.5]
+
+
+def test_balance_delta_forecast_uses_past_rates_after_similar_readings():
+    past = pd.DataFrame({"balance_delta": range(10), "target": [0, 0, 0, 1, 0, 1, 1, 0, 1, 1]})
+    # Below and above anything seen before, and a blank, which gets the base rate.
+    future = pd.DataFrame({"balance_delta": [-50, 50, None]})
+    assert balance_delta_forecast(past, future).tolist() == [0, 1, 0.5]

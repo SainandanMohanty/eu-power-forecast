@@ -19,6 +19,11 @@ COLUMN_SOURCES = {
     "solar_actual": "actual_power",
     "wind_onshore_actual": "actual_power",
     "wind_offshore_actual": "actual_power",
+    "published_delta": "published_balance",
+    "published_up_price": "published_balance",
+    "published_down_price": "published_balance",
+    "published_up_share": "published_balance",
+    "published_down_share": "published_balance",
 }
 
 
@@ -26,8 +31,8 @@ def corrupt_unpublished(data, decision_time):
     """Replace every value that was not public at the decision time with random numbers."""
     random = np.random.default_rng(0)
     corrupted = data.copy()
-    for column, source in COLUMN_SOURCES.items():
-        unpublished = public_from(source, data.index) > decision_time
+    for column in data:
+        unpublished = public_from(COLUMN_SOURCES[column], data.index) > decision_time
         corrupted.loc[unpublished, column] = random.normal(0, 1000, unpublished.sum())
     return corrupted
 

@@ -29,4 +29,6 @@ PUBLISHED_DAILY = {
 PUBLISHED_AFTER_PERIOD = {
     "balance_delta": timedelta(minutes=2),
     "actual_power": timedelta(hours=1),
+    # Balance readings grouped by when they became public, so there is no further delay.
+    "published_balance": timedelta(0),
 }

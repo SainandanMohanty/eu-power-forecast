@@ -12,6 +12,7 @@ HOUR = 4  # quarter-hours
 # How far back to look for the newest value that is public at decision time.
 BALANCE_DELTA_LAG = pd.Timedelta(minutes=90)
 ACTUAL_POWER_LAG = pd.Timedelta(minutes=135)
+PUBLISHED_BALANCE_LAG = pd.Timedelta(minutes=75)
 
 
 def build_features(data):
@@ -67,4 +68,22 @@ def build_features(data):
             "holiday": [int(day in dutch_holidays) for day in local.date],
         },
         index=data.index,
+    )
+
+
+def add_recent_balance(features, data):
+    """Add the newest public balance readings and balancing prices to the features."""
+
+    def latest(values):
+        return earlier_value(values, "published_balance", PUBLISHED_BALANCE_LAG)
+
+    delta = data["published_delta"]
+    return features.assign(
+        recent_delta=latest(delta),
+        recent_delta_hour=latest(delta.rolling(HOUR).mean()),
+        # Balancing prices compared with day-ahead. Blank when that direction was not used.
+        up_price_gap=latest(data["published_up_price"]) - data["day_ahead_price"],
+        down_price_gap=latest(data["published_down_price"]) - data["day_ahead_price"],
+        up_share=latest(data["published_up_share"]),
+        down_share=latest(data["published_down_share"]),
     )

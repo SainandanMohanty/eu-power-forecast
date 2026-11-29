@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from imbalance import config
-from imbalance.features import build_features
+from imbalance.features import add_recent_balance, build_features
 from imbalance.join import study_timeline
 from imbalance.leakage import COLUMN_SOURCES, find_leaks
 
@@ -51,6 +51,25 @@ def test_features_do_not_use_unpublished_data(data):
     times = data.index[day.isin(["2025-10-26", "2025-10-27"])]
 
     assert find_leaks(build_features, data, times) == set()
+
+
+def test_recent_balance_uses_the_newest_public_readings(data):
+    features = add_recent_balance(build_features(data), data)
+
+    # Readings that became public between 75 and 60 minutes before the period.
+    row, newest = features.iloc[20], data.iloc[15]
+    assert row["recent_delta"] == newest["published_delta"]
+    assert row["recent_delta_hour"] == pytest.approx(data["published_delta"].iloc[12:16].mean())
+    assert row["up_price_gap"] == pytest.approx(
+        newest["published_up_price"] - data["day_ahead_price"].iloc[20]
+    )
+
+
+def test_recent_balance_does_not_use_unpublished_data(data):
+    def features(data):
+        return add_recent_balance(build_features(data), data)
+
+    assert find_leaks(features, data, data.index[400:1200:20]) == set()
 
 
 def test_leakage_check_catches_a_leaky_feature(data):

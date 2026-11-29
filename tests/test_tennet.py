@@ -1,6 +1,6 @@
 import pandas as pd
 
-from imbalance.tennet import load_balance_delta, load_settlement_prices
+from imbalance.tennet import load_balance_delta, load_published_balance, load_settlement_prices
 
 HEADER = "Timeinterval Start Loc,Isp,Price Shortage,Price Surplus\n"
 
@@ -51,15 +51,16 @@ def test_keeps_only_the_study_period(tmp_path):
 
 DELTA_HEADER = (
     "Timeinterval Start Loc,Isp,Power In Activated Afrr,Power Out Activated Afrr,"
-    "Power In Igcc,Power Out Igcc,Power In Mfrrda,Power Out Mfrrda\n"
+    "Power In Igcc,Power Out Igcc,Power In Mfrrda,Power Out Mfrrda,"
+    "Highest Upward Regulation Price,Lowest Downward Regulation Price\n"
 )
 
 
 def test_balance_delta_is_the_average_net_power_in_each_period(tmp_path):
     # Some one-minute files use semicolons.
     one_minute = DELTA_HEADER + (
-        "2025-10-01T00:00,1,100,0,20,0,3,0\n"
-        "2025-10-01T00:01,2,0,50,0,10,0,1\n"
+        "2025-10-01T00:00,1,100,0,20,0,3,0,,\n"
+        "2025-10-01T00:01,2,0,50,0,10,0,1,,\n"
     )
     (tmp_path / "balance_delta_october.csv").write_text(one_minute.replace(",", ";"))
 
@@ -71,11 +72,31 @@ def test_balance_delta_is_the_average_net_power_in_each_period(tmp_path):
 
 def test_balance_delta_prefers_high_resolution_files(tmp_path):
     (tmp_path / "balance_delta_april.csv").write_text(
-        DELTA_HEADER + "2026-04-01T00:00,1,10,0,0,0,0,0\n2026-04-01T00:15,16,20,0,0,0,0,0\n"
+        DELTA_HEADER + "2026-04-01T00:00,1,10,0,0,0,0,0,,\n2026-04-01T00:15,16,20,0,0,0,0,0,,\n"
     )
     # The 76th 12-second reading of the day starts at 00:15.
     (tmp_path / "balance_delta_high_res_april.csv").write_text(
-        DELTA_HEADER + "2026-04-01T00:15:00,76,99,0,0,0,0,0\n"
+        DELTA_HEADER + "2026-04-01T00:15:00,76,99,0,0,0,0,0,,\n"
     )
 
     assert load_balance_delta(tmp_path)["balance_delta"].tolist() == [10, 99]
+
+
+def test_published_balance_groups_readings_by_when_they_became_public(tmp_path):
+    # Public three minutes after they start: at 00:14, 00:15 and 00:16.
+    (tmp_path / "balance_delta_october.csv").write_text(
+        DELTA_HEADER
+        + "2025-10-01T00:11,12,10,0,0,0,0,0,150,\n"
+        + "2025-10-01T00:12,13,20,0,0,0,0,0,170,\n"
+        + "2025-10-01T00:13,14,0,40,0,0,0,0,,30\n"
+    )
+    first, second = load_published_balance(tmp_path).to_dict("records")
+
+    assert first["published_delta"] == 10
+    assert second == {
+        "published_delta": -10,
+        "published_up_price": 170,
+        "published_down_price": 30,
+        "published_up_share": 0.5,
+        "published_down_share": 0.5,
+    }

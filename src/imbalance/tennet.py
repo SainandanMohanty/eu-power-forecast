@@ -29,8 +29,11 @@ def load_settlement_prices(folder):
     return prices[in_period]
 
 
-def read_balance_delta(path):
-    """Return the average net power (MW) TenneT activated in each 15-minute period."""
+def read_balance_readings(path):
+    """Return each reading in a balance delta file, by UTC start time.
+
+    Net power is in MW, and positive when TenneT was adding power to the grid.
+    """
     with open(path) as file:
         separator = ";" if ";" in file.readline() else ","
     raw = pd.read_csv(path, sep=separator)
@@ -38,19 +41,57 @@ def read_balance_delta(path):
     net = 0
     for product in ["Activated Afrr", "Igcc", "Mfrrda"]:
         net = net + raw[f"Power In {product}"] - raw[f"Power Out {product}"]
-    net.index = pd.DatetimeIndex(start_times(raw, 12 if "high_res" in path.name else 60))
-    return net.resample("15min").mean()
+    readings = pd.DataFrame(
+        {
+            "delta": net,
+            "up_price": raw["Highest Upward Regulation Price"],
+            "down_price": raw["Lowest Downward Regulation Price"],
+        }
+    )
+    return readings.set_index(pd.DatetimeIndex(start_times(raw, reading_seconds(path))))
+
+
+def reading_seconds(path):
+    """Return the length of each reading. TenneT moved from one minute to 12 seconds."""
+    return 12 if "high_res" in path.name else 60
 
 
 def load_balance_delta(folder):
-    """Return balance delta by UTC start time. Positive means TenneT was adding power.
+    """Return average net power in each 15-minute period, by UTC start time."""
 
-    TenneT replaced the one-minute series with a 12-second one, so use that where we have it.
-    """
+    def summarise(paths):
+        readings = pd.concat([read_balance_readings(path) for path in paths])
+        return readings[["delta"]].resample("15min").mean()
+
+    return combine_resolutions(folder, summarise).rename(columns={"delta": "balance_delta"})
+
+
+def load_published_balance(folder):
+    """Return averages of the readings that became public during each 15-minute period."""
+
+    def summarise(paths):
+        tables = []
+        for path in paths:
+            readings = read_balance_readings(path)
+            length = pd.Timedelta(seconds=reading_seconds(path))
+            readings.index += length + config.PUBLISHED_AFTER_PERIOD["balance_delta"]
+            tables.append(readings)
+        readings = pd.concat(tables)
+        # How often TenneT was buying upward or downward power.
+        readings["up_share"] = readings["up_price"].notna().astype(float)
+        readings["down_share"] = readings["down_price"].notna().astype(float)
+        return readings.resample("15min").mean()
+
+    return combine_resolutions(folder, summarise).add_prefix("published_")
+
+
+def combine_resolutions(folder, summarise):
+    """Summarise the 12-second and one-minute files, using 12-second data where we have it."""
     paths = set(Path(folder).glob("*.csv"))
     high_res = set(Path(folder).glob("*high_res*.csv"))
-    delta = pd.concat([read_balance_delta(path) for path in sorted(paths - high_res)])
+    table = summarise(sorted(paths - high_res))
     if high_res:
-        newer = pd.concat([read_balance_delta(path) for path in sorted(high_res)])
-        delta = newer.combine_first(delta)
-    return delta.sort_index().to_frame("balance_delta")
+        newer = summarise(sorted(high_res))
+        older = table[~table.index.isin(newer.index)]
+        table = pd.concat([older, newer]).sort_index()
+    return table

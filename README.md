@@ -46,11 +46,12 @@ Sources: [Regulation (EU) 543/2013](https://eur-lex.europa.eu/eli/reg/2013/543/o
 - [Features and leakage test](notebooks/02_features_and_leakage.ipynb)
 - [Models and walk-forward validation](notebooks/03_models.ipynb)
 - [Overfitting checks](notebooks/04_overfitting.ipynb)
+- [Fresher data and more models](notebooks/05_improvements.ipynb)
 
 ## Setup
 
 ```bash
-mamba create -n imbalance python=3.12
+mamba create -n imbalance python=3.12 llvm-openmp
 mamba activate imbalance
 uv pip install --python "$CONDA_PREFIX/bin/python" -e . --group dev
 python -m pytest
